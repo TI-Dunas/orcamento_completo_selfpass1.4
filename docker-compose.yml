@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    container_name: cit-orcamentos
+    restart: unless-stopped
+    environment:
+      # Token fixo usado pelo script do servidor Windows (enviar_impressoes.ps1)
+      # para autenticar o envio dos dados de impressao. Mantendo o mesmo valor
+      # aqui, o token nunca muda mesmo recriando o projeto do zero - assim nao
+      # e necessario reconfigurar o script no servidor de impressao.
+      - PRINT_INGEST_TOKEN=275cba4d79b0be6cfd8bc4452e1f9afa779600e0b97d9491def7e3bdf65e8a92
+
+      # Pre-configuracao do LDAP/AD e do agente Windows de troca de senha.
+      # So tem efeito na primeira subida com o banco vazio (projeto novo) -
+      # depois disso, o que estiver salvo no banco sempre prevalece, mesmo
+      # que voce edite esses valores aqui depois. Preencha com os MESMOS
+      # dados que voce ja usa na tela Config. LDAP/AD.
+      - LDAP_HOST=SEU_DC_AQUI.empresa.local
+      - LDAP_PORT=636
+      - LDAP_USE_LDAPS=true
+      - LDAP_IGNORE_CERT_VALIDATION=true
+      - LDAP_BASE_DN=DC=empresa,DC=local
+      - LDAP_BIND_DN=svc-ldap
+      - LDAP_BIND_PASSWORD=SENHA_DA_CONTA_DE_SERVICO_AQUI
+      - LDAP_ACCOUNT_DOMAIN=empresa.local
+      - LDAP_USE_WINDOWS_AGENT=true
+      - LDAP_AGENT_URL=http://IP-DO-AGENTE:8443
+      - LDAP_AGENT_TOKEN=COLE_AQUI_O_MESMO_TOKEN_DO_AGENTE_WINDOWS
+      - LDAP_AGENT_VERIFY_SSL=false
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persiste os PDFs enviados, logs e cache entre reinicios do container
+      - app_storage:/var/www/html/storage
+      # Persiste o banco de dados SQLite
+      - app_database:/var/www/html/database
+
+volumes:
+  app_storage:
+  app_database:
